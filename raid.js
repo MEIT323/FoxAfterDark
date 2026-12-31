@@ -4,7 +4,7 @@ window.raidWrite=(k,v)=>{try{localStorage.setItem('pad.'+k,v);return 1}catch{ret
 const canvas=document.querySelector('#canvas'), body=document.body;
 body.insertAdjacentHTML('beforeend','<div id="pad"><div class="stick" id="walk"><i></i><span>ХОД</span></div><div class="stick" id="aim"><i></i><span>ОГОНЬ</span></div></div>');
 const pad=document.querySelector('#pad'),held=new Set(),sticks=new Map();
-let queue=[], pointer=[800,360], aim=null, moving=[], firing=false, mouse=false, active=false, ready=false, drag=null;
+let throttle=1,queue=[], pointer=[800,360], aim=null, moving=[], firing=false, mouse=false, active=false, ready=false, drag=null;
 if(navigator.maxTouchPoints||matchMedia("(pointer:coarse)").matches||/^(ios|android|android_x)$/.test(window.Telegram?.WebApp?.platform))body.classList.add('touch');
 const actions=document.createElement('div');actions.id='actions';pad.append(actions);
 window.phoneEvent=e=>queue.push(e);
@@ -13,7 +13,7 @@ for(const [title,key,left,style] of [['Пауза',27,22,''],['Сумка',9,32,
  btn.onpointerdown=e=>{e.preventDefault();queue.push([key,null])};actions.append(btn)
 }
 function release(){
- held.clear();aim=null;firing=mouse=false;moving=[];drag=null;
+ throttle=1;held.clear();aim=null;firing=mouse=false;moving=[];drag=null;
  for(const el of sticks.values())el.firstChild.style.transform='';
  sticks.clear();
 }
@@ -43,7 +43,8 @@ function measure(){
  const safe=pad.getBoundingClientRect();
  if(safe.width<1||safe.height<1)return;
  const ratio=body.classList.contains('touch')&&playView?phone.zoom:1;
- const scale=Math.max(width/1600,height/900,Math.min(width/1280,height/720))*ratio;
+ const touch=body.classList.contains('touch')&&playView;
+ const scale=touch?Math.max(width/1600,height/900,Math.min(width,height)*ratio/720):Math.max(width/1600,height/900,Math.min(width/1280,height/720));
  const w=Math.min(1600,Math.ceil(width/scale)),h=Math.min(900,Math.ceil(height/scale));
  const zoom=Math.max(width/w,height/h);
  const left=(width-w*zoom)/2,top=(height-h*zoom)/2;
@@ -125,7 +126,7 @@ window.raidPoll=(mode,menu,arena)=>{
  if(canFull!==!!menu){canFull=!!menu;measure();syncTelegram()}
  if(body.dataset.mode!==mode){release();body.dataset.mode=mode;syncTelegram()}
  const events=queue;queue=[];
- return JSON.stringify([[...held,...moving],pointer,mouse||firing,aim,events,body.classList.contains('touch'),layout,!!full()])
+ return JSON.stringify([[...held,...moving],pointer,mouse||firing,aim,events,body.classList.contains('touch'),layout,!!full(),held.size?1:throttle])
 };
 const codes={ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100,Space:32,Enter:13,Tab:9,Escape:27,KeyW:119,KeyA:97,KeyS:115,KeyD:100,KeyQ:113,KeyF:102,KeyR:114,KeyE:101,Digit1:49,Digit2:50,Digit3:51};
 for(const name of ['keydown','keyup'])addEventListener(name,e=>{
@@ -142,6 +143,7 @@ function stick(e,el){
  const d=Math.hypot(x,y),scale=Math.min(1,r.width*.29/(d||1));
  el.firstChild.style.transform='translate('+x*scale+'px,'+y*scale+'px)';
  if(el.id==='walk'){
+  throttle=Math.min(1,Math.max(.25,(d/r.width-.09)/.20));
   moving=[];
   if(d>r.width*.09){if(Math.abs(x)>d*.38)moving.push(x>0?100:97);if(Math.abs(y)>d*.38)moving.push(y>0?115:119)}
  }else{

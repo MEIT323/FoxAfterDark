@@ -1,6 +1,6 @@
 (()=>{
  const id=s=>document.getElementById(s);
- const prefs={zoom:1.5,size:100,opacity:80,fps:false};
+ const prefs={zoom:1.3,size:100,opacity:80,fps:false};
  try{const p=JSON.parse(localStorage.getItem('pad.mobile'));for(const k in prefs)if(typeof p?.[k]===typeof prefs[k])prefs[k]=p[k]}catch{}
  window.phone=prefs;
  document.body.insertAdjacentHTML('beforeend',`
@@ -68,7 +68,7 @@
   const scroll=current===d.kind?sheet.scrollTop:0;
   const itemScroll=current===d.kind?sheet.querySelector('.items')?.scrollTop||0:0;
   sheet.dataset.page=d.kind;sheet.replaceChildren();
-  if(d.kind==='home')node('small',sheet,'ЛИСИЙ РЕЙД    /    ГЛАВА I','kicker');
+  if(d.kind==='home')node('small',sheet,'ГЛАВА I','kicker');
   node('h1',sheet,d.title);
   if(d.subtitle)node('p',sheet,d.subtitle);
   if(d.kind==='settings')controls(d);

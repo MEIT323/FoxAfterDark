@@ -57,15 +57,15 @@ if (window.config) {
 }
 
 if (document.characterSet.toLowerCase() !== "utf-8")
-    alert("Host page encoding must be set to UTF-8 with tag :  meta charset=utf-8")
+    console.warn("Host page encoding must be set to UTF-8 with tag :  meta charset=utf-8")
 
 window.addEventListener("error", function (e) {
-   alert("Error occurred: " + e.error.message);
+   console.warn("Error occurred: " + e.error.message);
    return false;
 })
 
 window.addEventListener('unhandledrejection', function (e) {
-  alert("Rejection occurred: " + e.reason.message);
+  console.warn("Rejection occurred: " + e.reason.message);
 })
 
 function reverse(s){
@@ -2355,7 +2355,7 @@ function auto_conf(cfg) {
 
     config.cdn     = config.cdn || url.split(module_name, 1)[0]  //??=
     config.pydigits =  config.pydigits || config.PYBUILD.replace(".","") //??=
-    config.executable = config.executable || `${config.cdn}main.js?v=gp4` //??=
+    config.executable = config.executable || `${config.cdn}main.js?v=fox5` //??=
 
     // resolve arguments
 
