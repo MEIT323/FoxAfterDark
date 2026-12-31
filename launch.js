@@ -47,8 +47,10 @@ if(window.PerformanceObserver){
 }
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async(input,...args)=>{
- const url=typeof input==='string'?input.replace('https://pygame-web.github.io/cdn/','./runtime/'):input;
- if(String(url).includes("/sounds/"))return nativeFetch(url,...args);
+ // Both the wheel index and pygame wheel live next to index.html.
+ const url=typeof input==='string' && input.startsWith('https://pygame-web.github.io/cdn/')
+   ? new URL(new URL(input).pathname.split('/').pop(),document.baseURI).href : input;
+ if(typeof url==="string" && url.endsWith(".mp3"))return nativeFetch(url,...args);
  const key=asset(url.url||url);
  try{
   const result=await nativeFetch(url,...args);

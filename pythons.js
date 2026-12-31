@@ -477,7 +477,7 @@ const vm = {
 
         locateFile : function(path, prefix) {
             if (path == "main.data") {
-                const url = (config.cdn || "" )+`${vm.script.interpreter}${config.pydigits}/${path}`
+                const url = (config.cdn || "" )+`${path}`
                 console.log(__FILE__,"locateData: "+path+' '+prefix, "->", url);
                 return url;
             } else {
@@ -2355,7 +2355,7 @@ function auto_conf(cfg) {
 
     config.cdn     = config.cdn || url.split(module_name, 1)[0]  //??=
     config.pydigits =  config.pydigits || config.PYBUILD.replace(".","") //??=
-    config.executable = config.executable || `${config.cdn}${vm.script.interpreter}${config.pydigits}/main.js` //??=
+    config.executable = config.executable || `${config.cdn}main.js` //??=
 
     // resolve arguments
 

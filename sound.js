@@ -8,7 +8,7 @@
  const report=msg=>{const el=document.querySelector('#audioStatus');if(el)el.textContent=msg};
  const raw=new Map();
  function request(name){
-  if(!raw.has(name))raw.set(name,fetch('./sounds/'+files[name]+'.mp3').then(r=>{
+  if(!raw.has(name))raw.set(name,fetch('./'+files[name]+'.mp3').then(r=>{
    if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()
   }).catch(()=>{raw.delete(name);return null}));
   return raw.get(name);

@@ -3,14 +3,14 @@
 <style>html,body{background:#100e10!important;color:#ffe1b5}#load{position:fixed;inset:0;z-index:200;background:#100e10;text-align:center}</style>
 <script id="tg-sdk" async src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <link rel="stylesheet" href="./launch.css">
-<script src="./runtime/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="gui" defer>#<!--
+<script src="./pythons.js?v=pages1" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="gui" defer>#<!--
 
 print("""
 Loading Лисий рейд — Глухая Падь from raid.apk
     Pygbag Version : 0.9.3
     Template Version : 0.9.3
     Python  : 3.12
-    CDN URL : ./runtime/
+    CDN URL : ./
     Screen  : 1280x720
     Title   : Лисий рейд — Глухая Падь
     Folder  : {{cookiecutter.directory}}
@@ -162,7 +162,7 @@ config = {
     can_close : 0,
     archive : "raid",
     gui_debug : 2,
-    cdn : "./runtime/",
+    cdn : new URL("./",document.baseURI).href,
     autorun : 1,
     PYBUILD : "3.12",
     fb_ar   :  1.77,
@@ -286,7 +286,7 @@ function show_infobox() {
     <script>
 /*
         if (navigator.serviceWorker)
-            navigator.serviceWorker.register("./runtime/pygbag0.9.3.js")
+            navigator.serviceWorker.register("./pygbag0.9.3.js")
         else
             console.warn("Service workers not supported")
 */
@@ -303,7 +303,7 @@ function show_infobox() {
 <div id="stage">Подготовка игры…</div><button hidden id="again">Повторить</button>
 <noscript>Для запуска игры включите JavaScript.</noscript></section>
 <div id="tip" hidden role="status"></div>
-<script src="./launch.js?v=mobile2" onerror="document.getElementById('stage').textContent='Ошибка загрузки launch.js. Обновите страницу.'"></script>
+<script src="./launch.js?v=pages1" onerror="document.getElementById('stage').textContent='Ошибка загрузки launch.js. Обновите страницу.'"></script>
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->
@@ -369,7 +369,7 @@ frameborder="1"
                 mozallowfullscreen="true"
                 sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
                 allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
-                src="./runtime/empty.html"
+                src="./empty.html"
                 scrolling="yes">
             </iframe>
         </div>
@@ -449,6 +449,6 @@ frameborder="1"
 
     </script>
 
-<script src="sound.js"></script><script src="mobile.js"></script><script src="raid.js?v=mobile2"></script></body>
+<script src="./sound.js?v=pages1"></script><script src="mobile.js"></script><script src="raid.js?v=mobile2"></script></body>
 </html>
 

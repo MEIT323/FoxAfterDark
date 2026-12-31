@@ -1,4 +1,4 @@
-/runtime/cpython312/main.wasm
+/main.wasm
   Content-Type: application/wasm
 /raid.tar.gz
   Content-Type: application/gzip
