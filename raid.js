@@ -4,7 +4,7 @@ window.raidWrite=(k,v)=>{try{localStorage.setItem('pad.'+k,v);return 1}catch{ret
 const canvas=document.querySelector('#canvas'), body=document.body;
 body.insertAdjacentHTML('beforeend','<div id="pad"><div class="stick" id="walk"><i></i><span>ХОД</span></div><div class="stick" id="aim"><i></i><span>ОГОНЬ</span></div></div>');
 const pad=document.querySelector('#pad'),held=new Set(),sticks=new Map();
-let queue=[], pointer=[800,360], aim=null, moving=[], firing=false, mouse=false, active=false, ready=false, drag=null;
+let throttle=1,queue=[], pointer=[800,360], aim=null, moving=[], firing=false, mouse=false, active=false, ready=false, drag=null;
 if(navigator.maxTouchPoints||matchMedia("(pointer:coarse)").matches||/^(ios|android|android_x)$/.test(window.Telegram?.WebApp?.platform))body.classList.add('touch');
 const actions=document.createElement('div');actions.id='actions';pad.append(actions);
 window.phoneEvent=e=>queue.push(e);
@@ -13,7 +13,7 @@ for(const [title,key,left,style] of [['Пауза',27,22,''],['Сумка',9,32,
  btn.onpointerdown=e=>{e.preventDefault();queue.push([key,null])};actions.append(btn)
 }
 function release(){
- held.clear();aim=null;firing=mouse=false;moving=[];drag=null;
+ throttle=1;held.clear();aim=null;firing=mouse=false;moving=[];drag=null;
  for(const el of sticks.values())el.firstChild.style.transform='';
  sticks.clear();
 }
@@ -23,14 +23,16 @@ window.addEventListener('focus',()=>{if(ready&&!background){active=true;raidAudi
 document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
 window.addEventListener('resize',()=>{release();if(innerWidth<innerHeight&&body.classList.contains('touch'))reset()});
 let playView=false,layout,resizeFrame,resizeTimer,canFull=false;
-let tg=null,backVisible=false,locked=false,tipTimer,background=false;
-let pendingFull=null,fullTimer,autoRetry=false;
+let tg=null,backVisible=false,tipTimer,background=false;
+let fsEvent='init',requests=0;let pendingFull=null,fullTimer,autoRetry=false;
 const handheld=()=>/^(ios|android|android_x)$/.test(tg?.platform);
 function measure(){
  const vv=window.visualViewport;
  // Render to the visible WebView, not the last (possibly pre-rotation)
  // Telegram sheet height. Only interactive layers need sheet bounds.
- const width=Math.ceil(vv?.width||innerWidth),height=Math.ceil(vv?.height||innerHeight);
+ const fill=!!tg?.isFullscreen && (!vv || vv.scale===1);
+ const width=Math.ceil(fill?Math.max(innerWidth,vv?.width||0):vv?.width||innerWidth);
+ const height=Math.ceil(fill?Math.max(innerHeight,vv?.height||0):vv?.height||innerHeight);
  if(width<1||height<1)return;
  const sheet=Number(tg?.viewportHeight);
  const covered=tg && !full() && tg.isExpanded===false && sheet>0 ? Math.max(0,height-sheet):0;
@@ -43,7 +45,8 @@ function measure(){
  const safe=pad.getBoundingClientRect();
  if(safe.width<1||safe.height<1)return;
  const ratio=body.classList.contains('touch')&&playView?phone.zoom:1;
- const scale=Math.max(width/1600,height/900,Math.min(width/1280,height/720))*ratio;
+ const touch=body.classList.contains('touch')&&playView;
+ const scale=touch?1.35*Math.max(width/1600,height/900,Math.min(width,height)*ratio/720):Math.max(width/1600,height/900,Math.min(width/1280,height/720));
  const w=Math.min(1600,Math.ceil(width/scale)),h=Math.min(900,Math.ceil(height/scale));
  const zoom=Math.max(width/w,height/h);
  const left=(width-w*zoom)/2,top=(height-h*zoom)/2;
@@ -67,22 +70,25 @@ for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEven
 function full(){return tg?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement}
 function settled(){
  clearTimeout(fullTimer);pendingFull=null;
- if(tg?.isFullscreen)autoRetry=false;
+ if(tg?.isFullscreen)autoRetry=false;setTimeout(insets,450);
  insets();syncTelegram();
 }
-function rejected(){
+function rejected(e){
+ fsEvent='failed: '+(e?.error||'unknown');
  if(tg?.isFullscreen){settled();return}
  settled();invoke('expand');
  tip('Доступна вся область окна Telegram');
 }
 function telegramFull(enter){
  if(pendingFull!==null)return;
- const method=enter?'requestFullscreen':'exitFullscreen';
+
  pendingFull=enter;
+ fsEvent=enter?'requestFullscreen':'exitFullscreen';
+ if(enter)requests++;
  fullTimer=setTimeout(()=>{
-  if(enter&&!tg.isFullscreen)rejected();else settled();
+  if(enter&&!tg.isFullscreen)rejected({error:"timeout"});else settled();
  },1800);
- try{tg[method]()}catch{rejected()}
+ try{if(enter)tg.requestFullscreen();else tg.exitFullscreen()}catch(e){rejected({error:e.message})}
 }
 window.raidFull=async()=>{
  autoRetry=false;
@@ -103,7 +109,7 @@ window.raidFull=async()=>{
 // A host may reject the initial request until a real tap. Retry once,
 // never on an explicit exit or when the player chose windowed mode.
 function retryLandscape(e){
- if(!autoRetry||!handheld()||full()||pendingFull!==null||innerWidth<=innerHeight)return;
+ if(!autoRetry||!handheld()||full()||pendingFull!==null)return;
  if(e.target.closest?.('[data-key="exit"]'))return;
  autoRetry=false;telegramFull(true);
 }
@@ -118,14 +124,14 @@ function uiPoint([x,y]){
  return [Math.floor((x-left)*1280/w),Math.floor((y-top)*720/h)]
 }
 window.raidActive=()=>Number(active&&!background&&!document.hidden);
-window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;window.raidLoaded();syncTelegram()};
+window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.1';window.raidLoaded();syncTelegram()};
 window.raidPoll=(mode,menu,arena)=>{
  raidFrame();
  if(playView!==!!arena){playView=!!arena;measure()}
  if(canFull!==!!menu){canFull=!!menu;measure();syncTelegram()}
  if(body.dataset.mode!==mode){release();body.dataset.mode=mode;syncTelegram()}
  const events=queue;queue=[];
- return JSON.stringify([[...held,...moving],pointer,mouse||firing,aim,events,body.classList.contains('touch'),layout,!!full()])
+ return JSON.stringify([[...held,...moving],pointer,mouse||firing,aim,events,body.classList.contains('touch'),layout,!!full(),held.size?1:throttle])
 };
 const codes={ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100,Space:32,Enter:13,Tab:9,Escape:27,KeyW:119,KeyA:97,KeyS:115,KeyD:100,KeyQ:113,KeyF:102,KeyR:114,KeyE:101,Digit1:49,Digit2:50,Digit3:51};
 for(const name of ['keydown','keyup'])addEventListener(name,e=>{
@@ -142,6 +148,7 @@ function stick(e,el){
  const d=Math.hypot(x,y),scale=Math.min(1,r.width*.29/(d||1));
  el.firstChild.style.transform='translate('+x*scale+'px,'+y*scale+'px)';
  if(el.id==='walk'){
+  throttle=Math.min(1,Math.max(.25,(d/r.width-.09)/.20));
   moving=[];
   if(d>r.width*.09){if(Math.abs(x)>d*.38)moving.push(x>0?100:97);if(Math.abs(y)>d*.38)moving.push(y>0?115:119)}
  }else{
@@ -208,12 +215,6 @@ function syncTelegram(){
   backVisible=show;
   if(show)tg.BackButton.show();else tg.BackButton.hide();
  }
- const playing=['play','choice'].includes(body.dataset.mode);
- const landscape=innerWidth>innerHeight;
- if(supports('8.0')&&/^(android|android_x|ios)$/.test(tg.platform)){
-  if(playing&&landscape&&!locked){locked=true;invoke('lockOrientation')}
-  if(!playing&&locked){locked=false;invoke('unlockOrientation')}
- }
 }
 function connect(){
  const api=window.Telegram?.WebApp;
@@ -231,28 +232,35 @@ function connect(){
  invoke('onEvent','viewportChanged',insets);
  if(supports('8.0')){
   for(const name of ['safeAreaChanged','contentSafeAreaChanged'])invoke('onEvent',name,insets);
-  invoke('onEvent','fullscreenChanged',settled);
+  invoke('onEvent','fullscreenChanged',()=>{fsEvent='changed';settled()});
   invoke('onEvent','fullscreenFailed',rejected);
   invoke('onEvent','deactivated',()=>{background=true;reset()});
   invoke('onEvent','activated',()=>{background=false;release();active=ready;raidAudio.resume();insets()});
-  if(!tg.isFullscreen&&handheld()&&typeof tg.requestFullscreen==='function'){
+  if(handheld()&&typeof tg.requestFullscreen==='function'){
    autoRetry=true;telegramFull(true)
   }
  }
  insets();syncTelegram();
 }
-const sdk=document.createElement('script');
-const placeholder=document.querySelector('#tg-sdk');
-sdk.id='tg-sdk';sdk.async=true;sdk.src=placeholder.dataset.url;
-placeholder.replaceWith(sdk);
-sdk.addEventListener('load',connect);
-function offlineSDK(){
- if(/tgWebApp/i.test(location.hash+location.search)&&!tg)tip('Нет связи с Telegram. Доступен браузерный режим.');
-}
-sdk.addEventListener('error',offlineSDK);
 connect();
-if(!tg)setTimeout(offlineSDK,8000);
-window.addEventListener('resize',syncTelegram);
+if(handheld()||/tgWebApp/i.test(location.hash+location.search)||location.search.includes('debug=1')){
+ const diag=document.createElement('div');
+ diag.id='fs61';
+ diag.style.cssText='position:fixed;left:var(--l);top:var(--t);z-index:250;color:white;background:#100e10cc;font:10px/1.2 monospace;white-space:pre-wrap;max-width:calc(100% - var(--l) - var(--r));pointer-events:none;padding:2px';
+ body.append(diag);
+ function report(){
+  diag.hidden=body.dataset.mode==='play'&&!location.search.includes('debug=1');
+  if(diag.hidden)return;
+  const r=canvas.getBoundingClientRect(),v=window.visualViewport;
+  const edges=o=>['top','right','bottom','left'].map(k=>o?.[k]||0).join('/');
+  diag.textContent=[
+   '6.1 SDK '+(window.Telegram?.WebApp?'OK':'missing')+' '+(tg?.platform||'-')+' API '+(tg?.version||'-')+' FS '+(tg?.isFullscreen?'ON':'OFF')+' '+(supports('8.0')&&tg?.requestFullscreen?'#'+requests:'unsupported')+' '+fsEvent,
+   'screen '+screen.width+'x'+screen.height+' win '+innerWidth+'x'+innerHeight+' visual '+Math.round(v?.width)+'x'+Math.round(v?.height),
+   'TG H/stable '+(tg?.viewportHeight||'-')+'/'+(tg?.viewportStableHeight||'-')+' canvas '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.x)+','+Math.round(r.y),
+   'safe '+edges(tg?.safeAreaInset)+' content '+edges(tg?.contentSafeAreaInset)
+  ].join('\n');
+ }
+ report();setInterval(report,500);
+}
 
 })();
-
