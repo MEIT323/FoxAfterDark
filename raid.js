@@ -23,7 +23,7 @@ window.addEventListener('focus',()=>{if(ready&&!background){active=true;raidAudi
 document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
 window.addEventListener('resize',()=>{release();if(innerWidth<innerHeight&&body.classList.contains('touch'))reset()});
 let playView=false,layout,resizeFrame,resizeTimer,canFull=false;
-let tg=null,backVisible=false,locked=false,tipTimer,background=false;
+let tg=null,backVisible=false,tipTimer,background=false;
 let pendingFull=null,fullTimer,autoRetry=false;
 const handheld=()=>/^(ios|android|android_x)$/.test(tg?.platform);
 function measure(){
@@ -44,7 +44,7 @@ function measure(){
  if(safe.width<1||safe.height<1)return;
  const ratio=body.classList.contains('touch')&&playView?phone.zoom:1;
  const touch=body.classList.contains('touch')&&playView;
- const scale=touch?Math.max(width/1600,height/900,Math.min(width,height)*ratio/720):Math.max(width/1600,height/900,Math.min(width/1280,height/720));
+ const scale=touch?1.35*Math.max(width/1600,height/900,Math.min(width,height)*ratio/720):Math.max(width/1600,height/900,Math.min(width/1280,height/720));
  const w=Math.min(1600,Math.ceil(width/scale)),h=Math.min(900,Math.ceil(height/scale));
  const zoom=Math.max(width/w,height/h);
  const left=(width-w*zoom)/2,top=(height-h*zoom)/2;
@@ -78,12 +78,12 @@ function rejected(){
 }
 function telegramFull(enter){
  if(pendingFull!==null)return;
- const method=enter?'requestFullscreen':'exitFullscreen';
+
  pendingFull=enter;
  fullTimer=setTimeout(()=>{
   if(enter&&!tg.isFullscreen)rejected();else settled();
  },1800);
- try{tg[method]()}catch{rejected()}
+ try{if(enter)tg.requestFullscreen();else tg.exitFullscreen()}catch{rejected()}
 }
 window.raidFull=async()=>{
  autoRetry=false;
@@ -104,7 +104,7 @@ window.raidFull=async()=>{
 // A host may reject the initial request until a real tap. Retry once,
 // never on an explicit exit or when the player chose windowed mode.
 function retryLandscape(e){
- if(!autoRetry||!handheld()||full()||pendingFull!==null||innerWidth<=innerHeight)return;
+ if(!autoRetry||!handheld()||full()||pendingFull!==null)return;
  if(e.target.closest?.('[data-key="exit"]'))return;
  autoRetry=false;telegramFull(true);
 }
@@ -209,12 +209,6 @@ function syncTelegram(){
  if(show!==backVisible&&supports('6.1')){
   backVisible=show;
   if(show)tg.BackButton.show();else tg.BackButton.hide();
- }
- const playing=['play','choice'].includes(body.dataset.mode);
- const landscape=innerWidth>innerHeight;
- if(supports('8.0')&&/^(android|android_x|ios)$/.test(tg.platform)){
-  if(playing&&landscape&&!locked){locked=true;invoke('lockOrientation')}
-  if(!playing&&locked){locked=false;invoke('unlockOrientation')}
  }
 }
 function connect(){
