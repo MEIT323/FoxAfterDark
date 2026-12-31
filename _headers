@@ -1,0 +1,7 @@
+/runtime/cpython312/main.wasm
+  Content-Type: application/wasm
+/raid.tar.gz
+  Content-Type: application/gzip
+/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
