@@ -2355,7 +2355,7 @@ function auto_conf(cfg) {
 
     config.cdn     = config.cdn || url.split(module_name, 1)[0]  //??=
     config.pydigits =  config.pydigits || config.PYBUILD.replace(".","") //??=
-    config.executable = config.executable || `${config.cdn}main.js` //??=
+    config.executable = config.executable || `${config.cdn}main.js?v=gp4` //??=
 
     // resolve arguments
 
@@ -2488,7 +2488,7 @@ function auto_start(cfg) {
                 // only one script tag for now
                 vm.script.blocks = [ code ]
 
-                window.addEventListener("load", onload )
+                if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",onload,{once:true});else queueMicrotask(onload)
 
                 break
             } else {

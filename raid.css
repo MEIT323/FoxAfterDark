@@ -3,7 +3,7 @@ html,body{background:#0b0c10!important;margin:0!important;overflow:hidden;touch-
 html,body{width:100%!important;height:100%!important;padding:0!important;position:fixed;inset:0;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 :root{--vw:100vw;--vh:100vh;--x:0px;--y:0px;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 #canvas,#pad{position:fixed!important;top:var(--y)!important;left:var(--x)!important;transform:none!important;width:var(--vw)!important;height:var(--vh)!important;margin:0!important;padding:0!important;outline:none;border:none;object-fit:cover;object-position:center;image-rendering:pixelated;max-width:none!important;max-height:none!important}
-#pad{left:calc(var(--x) + var(--l))!important;top:calc(var(--y) + var(--t))!important;width:calc(var(--vw) - var(--l) - var(--r))!important;height:calc(var(--vh) - var(--t) - var(--b))!important;display:block!important;visibility:hidden}
+#pad{left:calc(var(--x) + var(--l))!important;top:calc(var(--y) + var(--t))!important;width:calc(var(--vw) - var(--l) - var(--r))!important;height:calc(var(--vh) - var(--t) - var(--b) - var(--covered,0px))!important;display:block!important;visibility:hidden}
 .touch:is([data-mode=play],[data-mode=choice],[data-mode=end]) #pad{visibility:visible}
 #pad .stick{width:min(17%,calc(var(--vh)*.34),190px)!important}
 #pad button{font-size:clamp(9px,min(1.7vw,3.2vh),17px)!important;min-width:9%;height:clamp(34px,11%,64px)!important}
@@ -37,3 +37,8 @@ html,body{width:100%!important;height:100%!important;padding:0!important;positio
 #boot small{color:#d69871;animation:pulse 1.4s infinite alternate}
 @keyframes pulse{to{opacity:.42}}
 #turn{display:none}
+
+#canvas{display:block!important;bottom:auto!important;right:auto!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;object-fit:cover!important;object-position:50% 50%!important}
+html:fullscreen,html:fullscreen body{margin:0!important;padding:0!important;overflow:hidden!important}
+html::backdrop{background:#100e10}
+#load{box-sizing:border-box;padding:calc(var(--t) + 8px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px)}

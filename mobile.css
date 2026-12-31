@@ -1,5 +1,5 @@
 #overlay,#overlay *,#pad *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-#overlay{position:fixed;z-index:24;pointer-events:none;left:calc(var(--x) + var(--l));top:calc(var(--y) + var(--t));width:calc(var(--vw) - var(--l) - var(--r));height:calc(var(--vh) - var(--t) - var(--b));font:600 clamp(12px,1.8vw,16px)/1.2 system-ui,sans-serif;letter-spacing:0;color:#ffe9ca}
+#overlay{position:fixed;z-index:24;pointer-events:none;left:calc(var(--x) + var(--l));top:calc(var(--y) + var(--t));width:calc(var(--vw) - var(--l) - var(--r));height:calc(var(--vh) - var(--t) - var(--b) - var(--covered,0px));font:600 clamp(12px,1.8vw,16px)/1.2 system-ui,sans-serif;letter-spacing:0;color:#ffe9ca}
 #overlay [hidden],#overlay :is(#intro,#auto,#notice,#loss):empty{display:none!important}
 .touch #canvas{image-rendering:pixelated}
 #mobileMenu{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;background:#0a080943;padding:6px;min-height:0;grid-template-rows:minmax(0,1fr)}

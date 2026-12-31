@@ -22,16 +22,26 @@ window.addEventListener('blur',reset);
 window.addEventListener('focus',()=>{if(ready&&!background){active=true;raidAudio.resume()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
 window.addEventListener('resize',()=>{release();if(innerWidth<innerHeight&&body.classList.contains('touch'))reset()});
-let playView=false,layout, resizeFrame, resizeTimer, canFull=false;
+let playView=false,layout,resizeFrame,resizeTimer,canFull=false;
+let tg=null,backVisible=false,locked=false,tipTimer,background=false;
+let pendingFull=null,fullTimer,autoRetry=false;
+const handheld=()=>/^(ios|android|android_x)$/.test(tg?.platform);
 function measure(){
  const vv=window.visualViewport;
- const width=vv?.width||innerWidth,height=Math.min(vv?.height||innerHeight,window.Telegram?.WebApp?.viewportHeight||Infinity);
+ // Render to the visible WebView, not the last (possibly pre-rotation)
+ // Telegram sheet height. Only interactive layers need sheet bounds.
+ const width=Math.ceil(vv?.width||innerWidth),height=Math.ceil(vv?.height||innerHeight);
+ if(width<1||height<1)return;
+ const sheet=Number(tg?.viewportHeight);
+ const covered=tg && !full() && tg.isExpanded===false && sheet>0 ? Math.max(0,height-sheet):0;
  const root=document.documentElement;
+ root.style.setProperty('--covered',covered+'px');
  root.style.setProperty('--vw',width+'px');
  root.style.setProperty('--vh',height+'px');
  root.style.setProperty('--x',(vv?.offsetLeft||0)+'px');
  root.style.setProperty('--y',(vv?.offsetTop||0)+'px');
  const safe=pad.getBoundingClientRect();
+ if(safe.width<1||safe.height<1)return;
  const ratio=body.classList.contains('touch')&&playView?phone.zoom:1;
  const scale=Math.max(width/1600,height/900,Math.min(width/1280,height/720))*ratio;
  const w=Math.min(1600,Math.ceil(width/scale)),h=Math.min(900,Math.ceil(height/scale));
@@ -55,9 +65,29 @@ window.visualViewport?.addEventListener('resize',resize);
 window.visualViewport?.addEventListener('scroll',resize);
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,resize);
 function full(){return tg?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement}
+function settled(){
+ clearTimeout(fullTimer);pendingFull=null;
+ if(tg?.isFullscreen)autoRetry=false;
+ insets();syncTelegram();
+}
+function rejected(){
+ if(tg?.isFullscreen){settled();return}
+ settled();invoke('expand');
+ tip('Доступна вся область окна Telegram');
+}
+function telegramFull(enter){
+ if(pendingFull!==null)return;
+ const method=enter?'requestFullscreen':'exitFullscreen';
+ pendingFull=enter;
+ fullTimer=setTimeout(()=>{
+  if(enter&&!tg.isFullscreen)rejected();else settled();
+ },1800);
+ try{tg[method]()}catch{rejected()}
+}
 window.raidFull=async()=>{
- if(supports('8.0')){
-  invoke(tg.isFullscreen?'exitFullscreen':'requestFullscreen');return
+ autoRetry=false;
+ if(supports('8.0')&&typeof tg.requestFullscreen==='function'&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+  telegramFull(!tg.isFullscreen);return
  }
  const root=document.documentElement;
  try{
@@ -65,11 +95,19 @@ window.raidFull=async()=>{
   else{
    const request=root.requestFullscreen||root.webkitRequestFullscreen;
    if(request)await request.call(root);
-   else {invoke("expand");tip("Игра занимает доступную область окна.")}
+   else invoke('expand');
   }
- }catch{ /* The visual viewport remains filled even when fullscreen is denied. */ }
+ }catch{invoke('expand')}
  resize();
 };
+// A host may reject the initial request until a real tap. Retry once,
+// never on an explicit exit or when the player chose windowed mode.
+function retryLandscape(e){
+ if(!autoRetry||!handheld()||full()||pendingFull!==null||innerWidth<=innerHeight)return;
+ if(e.target.closest?.('[data-key="exit"]'))return;
+ autoRetry=false;telegramFull(true);
+}
+addEventListener('pointerup',retryLandscape,true);
 function worldPoint(e){
  const r=canvas.getBoundingClientRect(),[w,h]=layout;
  const z=Math.max(r.width/w,r.height/h);
@@ -146,7 +184,6 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventLi
  if(el){el.firstChild.style.transform='';if(el.id==='walk')moving=[];else firing=false;sticks.delete(e.pointerId)}
  if(drag===e.pointerId){queue.push(['up',pos(e)]);mouse=false;drag=null}
 });
-let tg=null,backVisible=false,locked=false,tipTimer,background=false;
 function tip(message){
  const box=document.querySelector('#tip');box.textContent=message;box.hidden=false;
  clearTimeout(tipTimer);tipTimer=setTimeout(()=>box.hidden=true,3200)
@@ -158,8 +195,9 @@ function invoke(method,...args){
 function insets(){
  const values=[tg?.safeAreaInset,tg?.contentSafeAreaInset];
  for(const edge of ['left','right','top','bottom']){
-  const n=values.reduce((sum,v)=>sum+Math.max(0,Number(v?.[edge])||0),0);
-  document.documentElement.style.setProperty('--'+edge[0],'max(env(safe-area-inset-'+edge+',0px), '+n+'px)');
+  const os=Math.max(0,Number(values[0]?.[edge])||0);
+  const chrome=Math.max(0,Number(values[1]?.[edge])||0);
+  document.documentElement.style.setProperty('--'+edge[0],'calc(max(env(safe-area-inset-'+edge+',0px), '+os+'px) + '+chrome+'px)');
  }
  resize();
 }
@@ -184,21 +222,29 @@ function connect(){
  if(/^(ios|android|android_x)$/.test(api.platform)){body.classList.add('touch');measure()}
  invoke('ready');invoke('expand');
  if(supports('6.1')){
-  invoke('setBackgroundColor','#120f11');
+  invoke('setBackgroundColor','#100e10');
+  if(supports('6.9'))invoke('setHeaderColor','#100e10');
+  if(supports('7.10'))invoke('setBottomBarColor','#100e10');
   tg.BackButton.onClick(()=>queue.push([body.dataset.mode==='end'?13:27,null]));
  }
  if(supports('7.7'))invoke('disableVerticalSwipes');
  invoke('onEvent','viewportChanged',insets);
  if(supports('8.0')){
-  for(const name of ['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged'])invoke('onEvent',name,insets);
-  invoke('onEvent','fullscreenFailed',()=>{invoke('expand');insets();tip('Полный экран недоступен. Игра развёрнута внутри Telegram.')});
+  for(const name of ['safeAreaChanged','contentSafeAreaChanged'])invoke('onEvent',name,insets);
+  invoke('onEvent','fullscreenChanged',settled);
+  invoke('onEvent','fullscreenFailed',rejected);
   invoke('onEvent','deactivated',()=>{background=true;reset()});
   invoke('onEvent','activated',()=>{background=false;release();active=ready;raidAudio.resume();insets()});
-  if(!tg.isFullscreen&&/^(android|android_x|ios)$/.test(tg.platform))invoke('requestFullscreen');
+  if(!tg.isFullscreen&&handheld()&&typeof tg.requestFullscreen==='function'){
+   autoRetry=true;telegramFull(true)
+  }
  }
  insets();syncTelegram();
 }
-const sdk=document.querySelector('#tg-sdk');
+const sdk=document.createElement('script');
+const placeholder=document.querySelector('#tg-sdk');
+sdk.id='tg-sdk';sdk.async=true;sdk.src=placeholder.dataset.url;
+placeholder.replaceWith(sdk);
 sdk.addEventListener('load',connect);
 function offlineSDK(){
  if(/tgWebApp/i.test(location.hash+location.search)&&!tg)tip('Нет связи с Telegram. Доступен браузерный режим.');
