@@ -3,7 +3,7 @@
 <style>html,body{background:#100e10!important;color:#ffe1b5}#load{position:fixed;inset:0;z-index:200;background:#100e10;text-align:center}</style>
 <script id="tg-sdk" src="./telegram-web-app.js?v=61"></script>
 <link rel="stylesheet" href="./launch.css">
-<script src="./pythons.js?v=fox61r1" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="gui" defer>#<!--
+<script src="./pythons.js?v=fox62" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="gui" defer>#<!--
 
 print("""
 Loading Fox After Dark from raid.apk
@@ -187,7 +187,7 @@ function show_infobox() {
 
 </script>
 
-    <title>Fox After Dark v6.1</title>
+    <title>Fox After Dark v6.2</title>
 
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
@@ -222,7 +222,7 @@ function show_infobox() {
             z-index: 999999;
         }
         div.emscripten { text-align: center; }
-        div.emscripten_border { border: 1px solid black; }
+        div.emscripten_border { border: 0; }
         div.thick_border { border: 4px solid black; }
 
         /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
@@ -272,14 +272,14 @@ function show_infobox() {
         .trinfo{
            position: relative;
            right: 0px;
-           border: 1px solid black;
+           border: 0;
         }
 
         .framed{
            position: relative;
            top: 150px;
            right: 10px;
-           border: 1px solid black;
+           border: 0;
         }
     </style>
 
@@ -294,7 +294,7 @@ function show_infobox() {
 
     
 
-<link rel="stylesheet" href="raid.css?v=fox61r1"><link rel="stylesheet" href="mobile.css?v=fox61r1"></head>
+<link rel="stylesheet" href="raid.css?v=fox62"><link rel="stylesheet" href="mobile.css?v=fox62"></head>
 
 <body>
 <section id="load" role="status" aria-live="polite">
@@ -303,7 +303,7 @@ function show_infobox() {
 <div id="stage"></div><button hidden id="again">Повторить</button>
 <noscript>Для запуска игры включите JavaScript.</noscript></section>
 <div id="tip" hidden role="status"></div>
-<script src="./launch.js?v=fox61r1" onerror="document.getElementById('stage').textContent='Не удалось загрузить игру.';document.getElementById('again').hidden=false;document.getElementById('again').onclick=()=>location.reload()"></script>
+<script src="./launch.js?v=fox62" onerror="document.getElementById('stage').textContent='Не удалось загрузить игру.';document.getElementById('again').hidden=false;document.getElementById('again').onclick=()=>location.reload()"></script>
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->
@@ -449,6 +449,6 @@ frameborder="1"
 
     </script>
 
-<script src="./sound.js?v=fox61r1"></script><script src="mobile.js?v=fox61r1"></script><script src="raid.js?v=fox61r1"></script></body>
+<script src="./sound.js?v=fox62"></script><script src="mobile.js?v=fox62"></script><script src="raid.js?v=fox62"></script></body>
 </html>
 

@@ -102,9 +102,20 @@
  #sheet[data-page=shop] h1{display:none}
 }
 
-.touch #hud,.touch #pad #actions button{transform:scale(.7);transform-origin:center}
-.touch #hud{inset:0 0 auto;height:142.857%;transform-origin:top center;pointer-events:none}
-.touch #pad #actions button:nth-child(n){position:relative!important;inset:auto!important;overflow:visible}
-.touch #pad #actions button::before{content:"";position:absolute;inset:-21%;min-height:44px}
 html,body,#canvas{max-inline-size:none!important;max-block-size:none!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;overflow:hidden!important}
 .touch #canvas{border:0!important;padding:0!important;margin:0!important}
+
+.touch #hud{inset:0 auto auto 0;width:142.857%;height:142.857%;transform:scale(.7);transform-origin:top left;pointer-events:none;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.touch #arms{max-width:100%;overflow-wrap:anywhere}
+.touch #pad{--stick:min(calc(var(--stickScale)*var(--vh)*.232),calc(var(--stickScale)*12%),15.2%,128px);--edge:2px;--slot:calc(var(--stick) + 7px)}
+@media(orientation:portrait){
+ .touch #pad{--stick:min(calc(21.6% * var(--stickScale)),28%,160px)}
+}
+.touch #pad #walk{left:var(--edge)}
+.touch #pad #aim{right:var(--edge)}
+.touch #pad .stick{bottom:var(--edge)!important;width:var(--stick)!important}
+.touch #pad #actions{left:var(--slot);right:var(--slot);bottom:var(--edge);gap:clamp(2px,.55vw,8px);padding:0;flex-wrap:wrap}
+.touch #pad #actions button:nth-child(n){position:static!important;inset:auto!important;flex:1 1 0;max-width:none;min-width:0!important;min-height:44px;padding:1px;font-size:clamp(10px,1.4vw,14px)!important;overflow-wrap:anywhere}
+.touch #pad.narrow #actions button:nth-child(n){flex-basis:29%;font-size:clamp(9px,2.6vw,12px)!important}
+.touch #pad.narrow #actions .choice:nth-child(n){flex-basis:44%}
+.touch #canvas{outline:0!important;box-shadow:none!important;border-radius:0!important}

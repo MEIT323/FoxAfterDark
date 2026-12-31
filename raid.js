@@ -44,6 +44,7 @@ function measure(){
  root.style.setProperty('--y',(vv?.offsetTop||0)+'px');
  const safe=pad.getBoundingClientRect();
  if(safe.width<1||safe.height<1)return;
+ pad.classList.toggle('narrow',safe.width<480);
  const ratio=body.classList.contains('touch')&&playView?phone.zoom:1;
  const touch=body.classList.contains('touch')&&playView;
  const scale=touch?1.35*Math.max(width/1600,height/900,Math.min(width,height)*ratio/720):Math.max(width/1600,height/900,Math.min(width/1280,height/720));
@@ -124,7 +125,7 @@ function uiPoint([x,y]){
  return [Math.floor((x-left)*1280/w),Math.floor((y-top)*720/h)]
 }
 window.raidActive=()=>Number(active&&!background&&!document.hidden);
-window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.1';window.raidLoaded();syncTelegram()};
+window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.2';window.raidLoaded();syncTelegram()};
 window.raidPoll=(mode,menu,arena)=>{
  raidFrame();
  if(playView!==!!arena){playView=!!arena;measure()}
@@ -243,24 +244,4 @@ function connect(){
  insets();syncTelegram();
 }
 connect();
-if(handheld()||/tgWebApp/i.test(location.hash+location.search)||location.search.includes('debug=1')){
- const diag=document.createElement('div');
- diag.id='fs61';
- diag.style.cssText='position:fixed;left:var(--l);top:var(--t);z-index:250;color:white;background:#100e10cc;font:10px/1.2 monospace;white-space:pre-wrap;max-width:calc(100% - var(--l) - var(--r));pointer-events:none;padding:2px';
- body.append(diag);
- function report(){
-  diag.hidden=body.dataset.mode==='play'&&!location.search.includes('debug=1');
-  if(diag.hidden)return;
-  const r=canvas.getBoundingClientRect(),v=window.visualViewport;
-  const edges=o=>['top','right','bottom','left'].map(k=>o?.[k]||0).join('/');
-  diag.textContent=[
-   '6.1 SDK '+(window.Telegram?.WebApp?'OK':'missing')+' '+(tg?.platform||'-')+' API '+(tg?.version||'-')+' FS '+(tg?.isFullscreen?'ON':'OFF')+' '+(supports('8.0')&&tg?.requestFullscreen?'#'+requests:'unsupported')+' '+fsEvent,
-   'screen '+screen.width+'x'+screen.height+' win '+innerWidth+'x'+innerHeight+' visual '+Math.round(v?.width)+'x'+Math.round(v?.height),
-   'TG H/stable '+(tg?.viewportHeight||'-')+'/'+(tg?.viewportStableHeight||'-')+' canvas '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.x)+','+Math.round(r.y),
-   'safe '+edges(tg?.safeAreaInset)+' content '+edges(tg?.contentSafeAreaInset)
-  ].join('\n');
- }
- report();setInterval(report,500);
-}
-
 })();
