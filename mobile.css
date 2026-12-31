@@ -48,7 +48,7 @@
 #hud #boss:not([hidden])+#notice{top:88px}
 #hud #intro{top:48%;transform:translate(-50%,-50%);white-space:pre;line-height:1.6;font:bold clamp(18px,3vw,26px)/1.5 monospace;padding:10px 24px;color:#ffdda0}
 #fps{position:absolute;right:5px;top:74px;font:700 12px monospace;color:#c1dfb1;padding:3px;z-index:2}
-#pad{--stick:min(calc(var(--stickScale)*23.2vh),calc(var(--stickScale)*12%),15.2%,128px)}
+#pad{--stick:min(calc(var(--stickScale)*29vh),calc(var(--stickScale)*15%),19%,160px)}
 #pad .stick{width:var(--stick)!important;bottom:3%!important;opacity:var(--stickAlpha);border-color:#f6cb90ca;background:#1f150f73}
 #pad #walk{left:1.5%}#pad #aim{right:1.5%}
 #pad .stick i{pointer-events:none}
@@ -62,7 +62,7 @@
  #sheet .ranges{grid-template-columns:1fr}
  #sheet[data-page=shop] .items{grid-template-columns:repeat(2,1fr)}
  #pad #actions{left:1%;right:1%}
- #pad .stick{bottom:calc(6% + 45px)!important;width:min(calc(21.6% * var(--stickScale)),28%)!important}
+ #pad .stick{bottom:calc(6% + 45px)!important;width:min(calc(27% * var(--stickScale)),35%)!important}
  #hud{gap:2px;font-size:11px}#hud>div{padding:4px}
  #hud #boss{top:68px;width:70%}#hud #boss:not([hidden])+#notice{top:110px}
  #life>div{display:block}#overlay .meter{height:6px}
@@ -101,9 +101,3 @@
  #sheet[data-page=shop]{padding:6px 12px}
  #sheet[data-page=shop] h1{display:none}
 }
-
-.touch #hud,.touch #pad #actions button{transform:scale(.7);transform-origin:center}
-.touch #hud{inset:0 0 auto;height:142.857%;transform-origin:top center;pointer-events:none}
-.touch #pad #actions button:nth-child(n){position:relative!important;inset:auto!important;overflow:visible}
-.touch #pad #actions button::before{content:"";position:absolute;inset:-21%;min-height:44px}
-.touch #canvas{border:0!important;padding:0!important;margin:0!important}

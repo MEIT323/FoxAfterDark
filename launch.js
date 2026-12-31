@@ -1,105 +1,99 @@
 (()=>{
 'use strict';
-const spec={"main.wasm": {"size": 13447111, "sha": "3cfb882de90feeb367325f0c58731932880c8f424fb5a670b98d035ae862b280", "parts": [{"name": "engine0.bin", "size": 1250000, "sha": "bfdbcf65469e8064795c7545826cec4433bb29d13982d2c664652cd2be534585"}, {"name": "engine1.bin", "size": 1250000, "sha": "79875886da59df16ea8329d1b096c0227b6e5677fd83790625fe980d78edc0eb"}, {"name": "engine2.bin", "size": 1250000, "sha": "f1300b15975f05c6d14894735f0cdf5c797963072a25795b9ce91768fd18183b"}, {"name": "engine3.bin", "size": 928304, "sha": "1bcb5193dc2c8333ff846ab5927161b5eb3679bbe71190ac21fe82169baafc1c"}]}, "main.data": {"size": 6668609, "sha": "b068df4d59b06b113cfc3c4d6419bdf699d2c2eeb547c9119e2044c98cdc4a59", "parts": [{"name": "python0.bin", "size": 1250000, "sha": "0d6265a56e8d8c3f8134e22979d8dc2b62b743221d6ab1debb0cce1a8255fb57"}, {"name": "python1.bin", "size": 1250000, "sha": "35d94edce0e5acbcc174840e884bcb722708536ebfa59f3f8c524bb05f1bd229"}, {"name": "python2.bin", "size": 1250000, "sha": "7d6b438d9f6f33882f5eaefb64140f8b1c142002e03da7417b5cca15d97c17b3"}, {"name": "python3.bin", "size": 781502, "sha": "c1b3d425e149e3898206a09471fe2df71608b35e0f6b29dca274833df39dab4b"}]}, "cpythonrc.py": {"size": 50426, "sha": "b8a0b8168b58ef7c38c17d4705c9cbe1751fa667a0a6d26ed26f0537134735de"}, "raid.tar.gz": {"size": 175024, "sha": "c5b39c1143b96e5e424746023a09fc8986f50c2e6cb7139517dbf83c577aab6e"}, "index-0.9.3-cp312.json": {"size": 1451, "sha": "ec6edacc1b95700c99b8daecb8ce3949e58e96a1da5234c81d8a0071aa537213"}, "pygame_ce-2.5.7-cp312-cp312-wasm32_bi_emscripten.whl": {"size": 1527290, "sha": "4f2caa3020592950565f3649c41e2eeacd001be93da892d60e5a4a43d893a323", "parts": [{"name": "pygame0.bin", "size": 1250000, "sha": "38dbffb4f874fd2cff3c6eb3b320975e14c013b1a6dd5cc077b001ee286caa8d"}, {"name": "pygame1.bin", "size": 274281, "sha": "5476f4aa6d9f4d049dd698d3203139efb624a18a29ae9ae58de073aa5ec66ed2"}]}};
-const debug=new URLSearchParams(location.search).get('debug')==='1';
+const spec={"main.wasm": {"size": 13447111, "sha": "3cfb882de90feeb367325f0c58731932880c8f424fb5a670b98d035ae862b280", "prefix": "wasm", "parts": [229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 90784]}, "main.data": {"size": 6668609, "sha": "b068df4d59b06b113cfc3c4d6419bdf699d2c2eeb547c9119e2044c98cdc4a59", "prefix": "data", "parts": [229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 229376, 173358]}, "cpythonrc.py": {"size": 50426, "sha": "b8a0b8168b58ef7c38c17d4705c9cbe1751fa667a0a6d26ed26f0537134735de"}, "raid.tar.gz": {"size": 178425, "sha": "6cb9ed5ee9a52026dc3470fb172c8189b94b73233338935ffafa2dc59bfa15a3"}, "index-0.9.3-cp312.json": {"size": 1451, "sha": "ec6edacc1b95700c99b8daecb8ce3949e58e96a1da5234c81d8a0071aa537213"}, "pygame_ce-2.5.7-cp312-cp312-wasm32_bi_emscripten.whl": {"size": 1527290, "sha": "4f2caa3020592950565f3649c41e2eeacd001be93da892d60e5a4a43d893a323", "prefix": "pygame", "parts": [229376, 229376, 229376, 229376, 229376, 229376, 148025]}};
 const el=id=>document.getElementById(id);
 const fetch0=window.fetch.bind(window);
-const compressed=typeof DecompressionStream==='function'&&Blob.prototype.stream;
-const total=Object.values(spec).reduce((s,i)=>s+(compressed&&i.parts?i.parts.reduce((n,p)=>n+p.size,0):i.size),0);
-const received=new Map();
-let done=false,failed=false,watch,phase='Python',last=0;
-function fail(msg){
+const pending=new Set(), finished=new Set();
+let done=false,failed=false,percent=2,watch,bytes=0,phase='Загрузка pythons.js';
+const total=Object.values(spec).reduce((a,v)=>a+v.size,0);
+function fail(reason){
  if(done||failed)return;
  failed=true;clearTimeout(watch);
- el('stage').textContent=debug?phase+' · '+msg:navigator.onLine?'Не удалось загрузить игру. Проверьте соединение и попробуйте ещё раз.':'Нет подключения к интернету.';
+ el('stage').textContent='GP4 · '+reason+' · '+(navigator.onLine?'проверьте соединение и повторите':'устройство вне сети');
  el('again').hidden=false;el('load').classList.add('failed')
 }
-function progress(name,n,label){
+function progress(label){
  if(done||failed)return;
- if(name)received.set(name,n);
  phase=label;
- const pct=Math.min(99,Math.floor([...received.values()].reduce((a,b)=>a+b,0)*100/total));
- if(pct!==last){last=pct;el('meter').value=pct;el('percent').textContent=pct+'%'}
- if(debug)el('stage').textContent=label;
- clearTimeout(watch);watch=setTimeout(()=>fail('Нет прогресса 60 с'),60000)
+ percent=Math.min(96,2+Math.floor(94*bytes/total));
+ el('meter').value=percent;el('percent').textContent=percent+'%';
+ el('stage').textContent=label;
+ clearTimeout(watch);
+ watch=setTimeout(()=>fail('Нет прогресса 60 с: '+phase+' '+[...pending].join(', ')),60000)
 }
 window.raidFail=fail;
 window.raidLoaded=()=>{
  if(failed)return;
  done=true;clearTimeout(watch);el('meter').value=100;el('percent').textContent='100%';
- el('stage').textContent='';setTimeout(()=>el('load').remove(),180)
+ el('stage').textContent='Деревня готова';setTimeout(()=>el('load').remove(),180)
 };
 el('again').onclick=()=>location.reload();
-progress(null,0,'Python');
+progress(phase);
 if(!window.WebAssembly)fail('WebAssembly недоступен');
-const cache=window.isSecureContext&&window.caches?caches.open('fox-engine-v1').catch(()=>null):null;
+const urlFor=name=>new URL(name,document.baseURI).href;
+async function request(name,length,limit=10000,tries=3){
+ pending.add(name);
+ let last;
+ try{
+  for(let i=1;i<=tries;i++){
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),limit);
+   try{
+    const r=await fetch0(urlFor(name),{signal:controller.signal,cache:i===1?'default':'reload'});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    const data=await r.arrayBuffer();
+    if(data.byteLength!==length)throw Error('получено '+data.byteLength+' из '+length+' байт');
+    return data
+   }catch(e){
+    last=controller.signal.aborted?'тайм-аут '+limit/1000+' с':e.message;
+    progress(name+' · '+last+' · попытка '+i+'/'+tries);
+   }finally{clearTimeout(timer)}
+   if(i<tries)await new Promise(r=>setTimeout(r,450*i))
+  }
+  throw Error(name+' · '+last)
+ }finally{pending.delete(name)}
+}
 async function verify(data,info){
- if(data.byteLength!==info.size)throw Error('Размер '+data.byteLength+' вместо '+info.size);
+ if(data.byteLength!==info.size)throw Error('неполный файл');
  if(window.crypto?.subtle){
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
-  if(Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')!==info.sha)throw Error('Ошибка контрольной суммы')
+  if(Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')!==info.sha)throw Error('контрольная сумма не совпала')
  }
  return data
 }
-async function request(name,info){
- const url=new URL(name,document.baseURI).href;
- const db=await cache;
- const key=url+'?cache='+info.sha;
- if(db)try{
-   const hit=await db.match(key);
-   if(hit){const data=await verify(await hit.arrayBuffer(),info);progress(name,info.size,name+' · кеш');return data}
- }catch{}
- for(let attempt=1;attempt<=3&&!failed;attempt++){
-  const controller=new AbortController();
-  let timer;
-  const tick=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),attempt*12000)};
-  tick();
-  try{
-   const r=await fetch0(url,{signal:controller.signal,cache:attempt===1?'default':'reload'});
-   if(!r.ok)throw Error('HTTP '+r.status);
-   let data;
-   if(r.body?.getReader){
-    const reader=r.body.getReader(),out=new Uint8Array(info.size);
-    let at=0;
-    for(;;){
-     const x=await reader.read();if(x.done)break;
-     tick();out.set(x.value,at);at+=x.value.length;
-     progress(name,at,name+' · '+attempt)
-    }
-    data=out.buffer.slice(0,at)
-   }else data=await r.arrayBuffer();
-   await verify(data,info);progress(name,info.size,name);
-   if(db)db.put(key,new Response(data)).catch(()=>{});
-   return data
-  }catch(e){
-   const reason=name+' · '+(controller.signal.aborted?'тайм-аут':e.message);
-   if(attempt===3)throw Error(reason);
-   progress(name,0,reason+' · повтор');
-   await new Promise(resolve=>setTimeout(resolve,400*attempt))
-  }finally{clearTimeout(timer)}
- }
- throw Error('Остановлено')
-}
-const tasks=new Map();
-async function load(name){
- const info=spec[name];
- try{
-  if(!compressed||!info.parts)return await request(name,info);
-  const chunks=[];let cursor=0;
-  async function worker(){
-   while(cursor<info.parts.length&&!failed){
-    const i=cursor++,part=info.parts[i];
-    chunks[i]=await request(part.name,part)
-   }
+async function parts(name,info){
+ const chunks=[],count=info.parts.length;
+ let cursor=0,loaded=0;
+ async function worker(){
+  while(cursor<count&&!failed){
+   const i=cursor++;
+   chunks[i]=await request(info.prefix+'-'+String(i).padStart(2,'0')+'.bin',info.parts[i]);
+   loaded++;bytes+=info.size/count;
+   progress(name+' · часть '+loaded+' из '+count)
   }
-  await Promise.all([worker(),worker()]);
-  const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
-  return await verify(await new Response(stream).arrayBuffer(),info)
- }catch(e){fail(e.message);throw e}
+ }
+ await Promise.all([worker(),worker()]);
+ const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
+ return verify(await new Response(stream).arrayBuffer(),info)
 }
-function get(name){
- if(!tasks.has(name))tasks.set(name,load(name));
- return tasks.get(name)
+async function get(name){
+ const info=spec[name];
+ let fallback='';
+ progress('Загрузка '+name);
+ try{
+  let data;
+  if(info.parts&&window.DecompressionStream&&Blob.prototype.stream){
+   try{data=await parts(name,info)}
+   catch(e){fallback=e.message;progress('Повтор целиком · '+name+' · '+fallback)}
+  }
+  if(!data){
+   data=await verify(await request(name,info.size,info.parts?45000:14000,info.parts?2:3),info);
+   bytes+=info.size
+  }
+  finished.add(name);
+  progress(finished.size===Object.keys(spec).length?'Запуск pygame-ce':finished.has('main.data')&&finished.has('main.wasm')?'Инициализация Python':'Получен '+name);
+  return data
+ }catch(e){fail(e.message+(fallback?' · '+fallback:''));throw e}
 }
 window.raidData=()=>get('main.data');
 window.fetch=async (input,...args)=>{
@@ -113,9 +107,9 @@ window.fetch=async (input,...args)=>{
 };
 window.addEventListener('error',e=>{
  if(e.target?.id==='tg-sdk')return;
- if(e.target?.tagName==='SCRIPT')fail(new URL(e.target.src).pathname.split('/').pop());
- else if(e.target===window)fail(e.message||'Ошибка запуска')
+ if(e.target?.tagName==='SCRIPT')fail('Ошибка загрузки '+new URL(e.target.src).pathname.split('/').pop());
+ else if(e.target===window)fail(phase+' · '+(e.message||'ошибка движка').slice(0,140))
 },true);
-window.addEventListener('unhandledrejection',e=>fail(String(e.reason?.message||'Ошибка запуска')));
-for(const name of ['main.data','main.wasm'])get(name).catch(()=>{});
+window.addEventListener('unhandledrejection',e=>fail(phase+' · '+String(e.reason?.message||'ошибка запуска').slice(0,140)));
 })();
+
