@@ -1,4 +1,4 @@
-html,body{background:#0b0c10!important;margin:0!important;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;overscroll-behavior:none;color:#f8e3bf;font:bold 16px monospace}
+html,body{background:#100e10!important;margin:0!important;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;overscroll-behavior:none;color:#f8e3bf;font:bold 16px monospace}
 #transfer,#infobox,#crt,#dlg,#canvas3d,#html{display:none!important}
 html,body{width:100%!important;height:100%!important;padding:0!important;position:fixed;inset:0;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 :root{--vw:100vw;--vh:100vh;--x:0px;--y:0px;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}

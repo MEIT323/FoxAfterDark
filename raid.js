@@ -141,7 +141,7 @@ function uiPoint([x,y]){
  return [Math.floor((x-left)*1280/w),Math.floor((y-top)*720/h)]
 }
 window.raidActive=()=>Number(active&&!background&&!document.hidden);
-window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.3';window.raidLoaded();syncTelegram()};
+window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.4';window.raidLoaded();syncTelegram()};
 window.raidPoll=(mode,menu,arena)=>{
  raidFrame();
  if(playView!==!!arena){playView=!!arena;measure()}
