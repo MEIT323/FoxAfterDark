@@ -119,3 +119,5 @@ html,body,#canvas{max-inline-size:none!important;max-block-size:none!important;m
 .touch #pad.narrow #actions button:nth-child(n){flex-basis:29%;font-size:clamp(9px,2.6vw,12px)!important}
 .touch #pad.narrow #actions .choice:nth-child(n){flex-basis:44%}
 .touch #canvas{outline:0!important;box-shadow:none!important;border-radius:0!important}
+
+body.touch #canvas{object-fit:cover!important;object-position:center!important;clip-path:none!important}

@@ -30,9 +30,10 @@ function measure(){
  const vv=window.visualViewport;
  // Render to the visible WebView, not the last (possibly pre-rotation)
  // Telegram sheet height. Only interactive layers need sheet bounds.
- const fill=!!tg?.isFullscreen && (!vv || vv.scale===1);
- const width=Math.ceil(fill?Math.max(innerWidth,vv?.width||0):vv?.width||innerWidth);
- const height=Math.ceil(fill?Math.max(innerHeight,vv?.height||0):vv?.height||innerHeight);
+ const mobile=body.classList.contains('touch');
+ const fill=mobile && !!tg?.isFullscreen && (!vv || vv.scale===1);
+ const width=Math.ceil(fill?Math.max(innerWidth,document.documentElement.clientWidth,vv?.width||0):vv?.width||innerWidth);
+ const height=Math.ceil(fill?Math.max(innerHeight,document.documentElement.clientHeight,vv?.height||0):vv?.height||innerHeight);
  if(width<1||height<1)return;
  const sheet=Number(tg?.viewportHeight);
  const covered=tg && !full() && tg.isExpanded===false && sheet>0 ? Math.max(0,height-sheet):0;
@@ -40,22 +41,36 @@ function measure(){
  root.style.setProperty('--covered',covered+'px');
  root.style.setProperty('--vw',width+'px');
  root.style.setProperty('--vh',height+'px');
- root.style.setProperty('--x',(vv?.offsetLeft||0)+'px');
- root.style.setProperty('--y',(vv?.offsetTop||0)+'px');
+ root.style.setProperty('--x',(fill?0:vv?.offsetLeft||0)+'px');
+ root.style.setProperty('--y',(fill?0:vv?.offsetTop||0)+'px');
  const safe=pad.getBoundingClientRect();
  if(safe.width<1||safe.height<1)return;
  pad.classList.toggle('narrow',safe.width<480);
  const ratio=body.classList.contains('touch')&&playView?phone.zoom:1;
  const touch=body.classList.contains('touch')&&playView;
  const scale=touch?1.35*Math.max(width/1600,height/900,Math.min(width,height)*ratio/720):Math.max(width/1600,height/900,Math.min(width/1280,height/720));
- const w=Math.min(1600,Math.ceil(width/scale)),h=Math.min(900,Math.ceil(height/scale));
+ let w=Math.min(1600,Math.ceil(width/scale)),h=Math.min(900,Math.ceil(height/scale));
+ if(mobile){
+   // Choose an integer surface on the viewport aspect line within 1% of the camera zoom.
+   let a=width,b=height;
+   while(b){const rem=a%b;a=b;b=rem}
+   const unitW=width/a,unitH=height/a;
+   const k=Math.round(a/scale);
+   if(k>0 && Math.abs(k*scale/a-1)<.011 && k*unitW<=1600 && k*unitH<=900){
+     w=k*unitW;h=k*unitH;
+   }else if(width>=height){
+     w=Math.min(1600,Math.round(width/scale));h=Math.min(900,Math.round(w*height/width));
+   }else{
+     h=Math.min(900,Math.round(height/scale));w=Math.min(1600,Math.round(h*width/height));
+   }
+ }
  const zoom=Math.max(width/w,height/h);
  const left=(width-w*zoom)/2,top=(height-h*zoom)/2;
  const compact=canFull && width<height;
  const fit=Math.min(safe.width/(compact?570:1280),safe.height/720)/zoom;
  const uw=Math.max(1,Math.floor(1280*fit)),uh=Math.max(1,Math.floor(720*fit));
- const ux=Math.round((safe.left+safe.width/2-(vv?.offsetLeft||0)-left)/zoom-uw*(compact?318/1280:.5));
- const uy=Math.round((safe.top+safe.height/2-(vv?.offsetTop||0)-top)/zoom-uh/2);
+ const ux=Math.round((safe.left+safe.width/2-(fill?0:vv?.offsetLeft||0)-left)/zoom-uw*(compact?318/1280:.5));
+ const uy=Math.round((safe.top+safe.height/2-(fill?0:vv?.offsetTop||0)-top)/zoom-uh/2);
  layout=[w,h,ux,uy,uw,uh];
 }
 function resize(){
@@ -66,6 +81,7 @@ function resize(){
 measure();
 for(const name of ['resize','orientationchange','pageshow','preferences'])addEventListener(name,resize);
 window.visualViewport?.addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(document.documentElement);
 window.visualViewport?.addEventListener('scroll',resize);
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,resize);
 function full(){return tg?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement}
@@ -125,7 +141,7 @@ function uiPoint([x,y]){
  return [Math.floor((x-left)*1280/w),Math.floor((y-top)*720/h)]
 }
 window.raidActive=()=>Number(active&&!background&&!document.hidden);
-window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.2';window.raidLoaded();syncTelegram()};
+window.raidReady=(n,l)=>{console.log('READY',n,l);ready=true;document.title='Fox After Dark v6.3';window.raidLoaded();syncTelegram()};
 window.raidPoll=(mode,menu,arena)=>{
  raidFrame();
  if(playView!==!!arena){playView=!!arena;measure()}
